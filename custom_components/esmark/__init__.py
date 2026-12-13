@@ -10,7 +10,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import EsmarkAPI
 from .coordinator import EsmarkDataUpdateCoordinator
-from .const import DOMAIN, CONF_X_AUTH_TOKEN
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,14 +25,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Create API client
     session = async_get_clientsession(hass)
-    api = EsmarkAPI(session, entry.data.get(CONF_X_AUTH_TOKEN))
+    api = EsmarkAPI(session)
 
     # Create coordinator
+    email = entry.data[CONF_EMAIL]
+    pwd = entry.data[CONF_PASSWORD]
     coordinator = EsmarkDataUpdateCoordinator(
         hass=hass,
         api=api,
-        email=entry.data[CONF_EMAIL],
-        password=entry.data[CONF_PASSWORD],
+        email=email,
+        password=pwd,
         config_entry=entry,
     )
 
