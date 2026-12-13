@@ -166,31 +166,30 @@ The following has been implemented:
 
 ## Uafklarede Forhold (Known Unknowns)
 
-### A. X-AUTH-TOKEN Handling ⚠️
+### A. X-AUTH-TOKEN Handling ✅ RESOLVED
 
-**Status**: Not fully resolved
+**Status**: RESOLVED
 
-**Issue**: The API requires an X-AUTH-TOKEN header, but its source and lifecycle are unclear.
+**Issue**: The API requires an X-AUTH-TOKEN header, but its source and lifecycle were unclear.
 
-**Observations**:
-- Required for the login endpoint
-- Not the same as Bearer token
-- Not documented in Esmark API
-- May be application-specific
+**Solution**: 
+- X-AUTH-TOKEN is a static application key embedded in the Esmark ejerlogin page
+- Located in `window.__NUXT__.config.auth.key` in the page's HTML
+- Same token is used by all API clients (not user-specific)
+- Extracted dynamically at login time from `https://ejerlogin.esmark.dk/login/`
 
-**Current Implementation**:
-- Config flow accepts optional X-AUTH-TOKEN input
-- Stored securely in config entry
-- Reused for all subsequent API calls
-- Can be updated via reauthentication
+**Implementation**:
+- `api.py` includes `_get_x_auth_token()` method (async)
+- Fetches login page and extracts token using regex pattern matching
+- Token is cached in `_x_auth_token` instance variable for performance
+- Automatically updated if Esmark rotates the key
+- No longer requires user input in config flow
 
-**Next Steps**:
-- Investigate if Esmark provides public documentation
-- Test if token expires or is long-lived
-- Verify if all users receive the same token
-- Consider storing in secure storage if user-specific
-
-**Blocking**: Not critical for MVP; users can provide token in config
+**Benefits**:
+- Login now works without manual X-AUTH-TOKEN extraction
+- Automatic token updates if Esmark changes the key
+- Simpler user experience (email + password only)
+- More robust than user-provided tokens
 
 ### B. ReservationStatus Values 🔍
 

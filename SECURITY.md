@@ -21,7 +21,7 @@ The Esmark Home Assistant integration handles sensitive user credentials and pro
 
 3. **API Headers**
    - Bearer token only in `Authorization` header
-   - X-AUTH-TOKEN only in `X-Auth-Token` header
+   - X-AUTH-TOKEN extracted from public login page at runtime
    - No credentials in URL query strings
    - No credentials in request body logging
 
@@ -84,11 +84,12 @@ reservation = Reservation(
    - Automatic reauthentication if 401 Unauthorized
 
 3. **X-AUTH-TOKEN**
-   - Required by Esmark API
-   - User can provide during setup
-   - Stored securely (not logged or exposed)
-   - Reused for all API calls
-   - Treated as sensitive as password
+   - Static application key extracted from Esmark ejerlogin page
+   - Fetched dynamically at login time (no user action needed)
+   - Not stored in config entry
+   - Cached in memory for performance
+   - Public, non-sensitive value (embedded in frontend)
+   - Automatically updated if Esmark rotates the key
 
 ### Session Handling
 
@@ -199,7 +200,6 @@ git log --all --pretty=format:"%H" -- <file> | xargs -I {} git filter-branch --t
 
 1. **Immediately**
    - Change Esmark password
-   - Rotate any exposed X-AUTH-TOKEN
    - Delete any git commits containing credentials
 
 2. **Git History Cleanup**

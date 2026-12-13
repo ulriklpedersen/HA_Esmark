@@ -91,7 +91,7 @@ Docs Total:          920 lines
 - [x] No hardcoded credentials
 - [x] No tokens in logs
 - [x] Credentials in config entry storage
-- [x] X-AUTH-TOKEN protected
+- [x] X-AUTH-TOKEN extracted dynamically (not stored)
 - [x] No personal guest data exposed
 - [x] HTTPS URLs only
 - [x] Error messages sanitized
@@ -253,7 +253,7 @@ Status: Clean
 - [x] Error scenarios covered
 
 #### 11. Uafklarede forhold dokumenteret ✅
-- [x] X-AUTH-TOKEN unknown → documented
+- [x] X-AUTH-TOKEN resolved → dynamically extracted
 - [x] ReservationStatus unknown → documented
 - [x] Date boundaries assumptions → documented
 - [x] Calendarår strategy → documented
@@ -270,9 +270,10 @@ Status: Clean
 
 ## 🎯 Known Unknowns (Documented)
 
-1. **X-AUTH-TOKEN** - Source and lifecycle unclear
-   - Status: Accepted as optional config input
-   - Impact: User must provide if needed
+1. **X-AUTH-TOKEN** - RESOLVED ✅
+   - Status: Dynamically extracted from login page
+   - Solution: Regex extraction from window.__NUXT__.config.auth.key
+   - Impact: No user action needed
    - Blocking: No
 
 2. **ReservationStatus** - Values not fully understood

@@ -49,7 +49,6 @@ After installation:
 3. Enter your Esmark ejerportal credentials:
    - **Email**: Your Esmark email/username
    - **Password**: Your Esmark password
-   - **X-AUTH-TOKEN**: (Optional) If required by Esmark
 
 The integration will automatically:
 - Discover all properties on your account
@@ -109,7 +108,6 @@ automation:
 
 - The integration updates data every 30 minutes (configurable via developer settings)
 - Reservation status filtering is based on observed API patterns; some edge cases may require refinement
-- The integration requires an X-AUTH-TOKEN header for API access; the source/expiration of this token is under investigation
 - Personal guest information is not exposed for privacy reasons
 
 ## Troubleshooting
@@ -117,7 +115,6 @@ automation:
 ### Integration won't connect
 - Verify your email and password are correct
 - Check that your Esmark account has at least one vacation rental property
-- If using X-AUTH-TOKEN, ensure it's up to date
 
 ### No calendar events appear
 - Check that your property has available calendar years (via Esmark ejerportal)
@@ -172,10 +169,9 @@ Contributions are welcome! Please:
 
 The following aspects require further investigation:
 
-1. **X-AUTH-TOKEN**: How users obtain this token and whether it expires
-2. **Reservation Status**: Exact meaning of all reservation status codes
-3. **Date Boundaries**: Precise handling of arrival/departure dates on transition days
-4. **Token Renewal**: Whether login tokens can be refreshed without user credentials
+1. **Reservation Status**: Exact meaning of all reservation status codes
+2. **Date Boundaries**: Precise handling of arrival/departure dates on transition days
+3. **Token Renewal**: Whether login tokens can be refreshed without user credentials
 
 These will be refined as more data is collected and tested.
 
