@@ -6,8 +6,7 @@
         "description": "Angiv dine Esmark ejerportal-loginoplysninger",
         "data": {
           "email": "E-mailadresse",
-          "password": "Adgangskode",
-          "x_auth_token": "X-AUTH-TOKEN (valgfrit)"
+          "password": "Adgangskode"
         }
       },
       "reauth": {
@@ -15,8 +14,7 @@
         "description": "Din Esmark-session er udløbet. Angiv venligst dine loginoplysninger igen.",
         "data": {
           "email": "E-mailadresse",
-          "password": "Adgangskode",
-          "x_auth_token": "X-AUTH-TOKEN (valgfrit)"
+          "password": "Adgangskode"
         }
       }
     },

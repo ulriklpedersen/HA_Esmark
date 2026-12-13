@@ -12,7 +12,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.exceptions import HomeAssistantError
 
 from .api import EsmarkAPI
-from .const import DOMAIN, CONF_X_AUTH_TOKEN
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,7 +33,6 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_EMAIL): str,
                 vol.Required(CONF_PASSWORD): str,
-                vol.Optional(CONF_X_AUTH_TOKEN, default=""): str,
             }
         )
 
@@ -50,7 +49,6 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_EMAIL, default=config_entry.data.get(CONF_EMAIL, "")): str,
                 vol.Required(CONF_PASSWORD): str,
-                vol.Optional(CONF_X_AUTH_TOKEN, default=config_entry.data.get(CONF_X_AUTH_TOKEN, "")): str,
             }
         )
 
@@ -70,10 +68,11 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     {
                         vol.Required(CONF_EMAIL): str,
                         vol.Required(CONF_PASSWORD): str,
-                        vol.Optional(CONF_X_AUTH_TOKEN, default=""): str,
+                        vol.Required(CONF_X_AUTH_TOKEN): str,
                     }
                 ),
                 errors={"base": "cannot_connect"},
+                description_placeholders={"error_details": str(err)},
             )
         except InvalidAuth as err:
             _LOGGER.error("Invalid credentials: %s", err)
@@ -83,10 +82,11 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     {
                         vol.Required(CONF_EMAIL): str,
                         vol.Required(CONF_PASSWORD): str,
-                        vol.Optional(CONF_X_AUTH_TOKEN, default=""): str,
+                        vol.Required(CONF_X_AUTH_TOKEN): str,
                     }
                 ),
                 errors={"base": "invalid_auth"},
+                description_placeholders={"error_details": str(err)},
             )
 
         await self.async_set_unique_id(f"esmark_{session_info['creditor_id']}")
@@ -97,7 +97,6 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data={
                 CONF_EMAIL: user_input[CONF_EMAIL],
                 CONF_PASSWORD: user_input[CONF_PASSWORD],
-                CONF_X_AUTH_TOKEN: user_input.get(CONF_X_AUTH_TOKEN, ""),
             },
         )
 
@@ -116,7 +115,6 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data={
                 CONF_EMAIL: user_input[CONF_EMAIL],
                 CONF_PASSWORD: user_input[CONF_PASSWORD],
-                CONF_X_AUTH_TOKEN: user_input.get(CONF_X_AUTH_TOKEN, ""),
             },
         )
 
@@ -141,7 +139,7 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             InvalidAuth: Authentication failed
         """
         session = async_get_clientsession(hass)
-        api = EsmarkAPI(session, user_input.get(CONF_X_AUTH_TOKEN))
+        api = EsmarkAPI(session)
 
         try:
             session_info = await api.login(

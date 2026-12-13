@@ -6,8 +6,7 @@
         "description": "Enter your Esmark ejerportal credentials",
         "data": {
           "email": "Email address",
-          "password": "Password",
-          "x_auth_token": "X-AUTH-TOKEN (optional)"
+          "password": "Password"
         }
       },
       "reauth": {
@@ -15,8 +14,7 @@
         "description": "Your Esmark session has expired. Please enter your credentials again.",
         "data": {
           "email": "Email address",
-          "password": "Password",
-          "x_auth_token": "X-AUTH-TOKEN (optional)"
+          "password": "Password"
         }
       }
     },
@@ -32,3 +30,4 @@
     }
   }
 }
+

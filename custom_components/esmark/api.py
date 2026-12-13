@@ -1,6 +1,7 @@
 """API client for Esmark integration."""
 
 import logging
+import re
 from typing import Optional, Dict, Any
 from datetime import datetime
 
@@ -9,10 +10,10 @@ import aiohttp
 from .const import (
     AUTH_API_URL,
     LOGIN_OWNER_API_URL,
+    LOGIN_PAGE_URL,
     API_REQUEST_TIMEOUT,
     CONF_EMAIL,
     CONF_PASSWORD,
-    CONF_X_AUTH_TOKEN,
 )
 from .models import Session, Reservation, Blocking, RentalSummary
 
@@ -22,42 +23,76 @@ _LOGGER = logging.getLogger(__name__)
 class EsmarkAPI:
     """API client for Esmark ejerportal."""
 
-    def __init__(self, session: aiohttp.ClientSession, x_auth_token: Optional[str] = None):
+    def __init__(self, session: aiohttp.ClientSession):
         """Initialize the API client.
 
         Args:
             session: aiohttp ClientSession
-            x_auth_token: Optional X-AUTH-TOKEN header value
         """
         self._session = session
-        self._x_auth_token = x_auth_token
         self._bearer_token: Optional[str] = None
         self._creditor_id: Optional[int] = None
+        self._x_auth_token: Optional[str] = None
 
-    async def login(
-        self, email: str, password: str, x_auth_token: Optional[str] = None
-    ) -> Session:
+    async def _get_x_auth_token(self) -> str:
+        """Fetch X-AUTH-TOKEN from Esmark login page.
+
+        The token is embedded in the page's window.__NUXT__.config.auth.key
+
+        Returns:
+            X-AUTH-TOKEN value
+
+        Raises:
+            ValueError: Unable to extract token from page
+            aiohttp.ClientError: Network error
+        """
+        if self._x_auth_token:
+            return self._x_auth_token
+
+        try:
+            async with self._session.get(
+                LOGIN_PAGE_URL,
+                timeout=aiohttp.ClientTimeout(total=API_REQUEST_TIMEOUT),
+            ) as resp:
+                resp.raise_for_status()
+                html = await resp.text()
+
+                # Extract auth.key from: auth:{host:"...",key:"..."}
+                match = re.search(r'auth:\{host:"[^"]+",key:"([^"]+)"\}', html)
+                if match:
+                    self._x_auth_token = match.group(1)
+                    _LOGGER.debug("Successfully extracted X-AUTH-TOKEN from login page")
+                    return self._x_auth_token
+
+                raise ValueError("Could not find X-AUTH-TOKEN in login page configuration")
+
+        except aiohttp.ClientError as err:
+            _LOGGER.error("Failed to fetch login page for X-AUTH-TOKEN: %s", err)
+            raise ValueError(f"Network error fetching X-AUTH-TOKEN: {err}") from err
+
+    async def login(self, email: str, password: str) -> Session:
         """Login to Esmark and obtain authentication tokens.
 
         Args:
             email: User email/username
             password: User password
-            x_auth_token: Optional X-AUTH-TOKEN (can override constructor value)
 
         Returns:
             Session object with authentication details
 
         Raises:
             aiohttp.ClientError: Network or HTTP errors
-            ValueError: Invalid response format
+            ValueError: Invalid response format or credentials
         """
-        if x_auth_token:
-            self._x_auth_token = x_auth_token
-
         url = f"{AUTH_API_URL}/login/owner/"
-        headers = {}
-        if self._x_auth_token:
-            headers["X-AUTH-TOKEN"] = self._x_auth_token
+        
+        # Fetch X-AUTH-TOKEN from login page
+        x_auth_token = await self._get_x_auth_token()
+        
+        headers = {
+            "Content-Type": "application/json",
+            "X-AUTH-TOKEN": x_auth_token,
+        }
 
         payload = {
             "captcha": "",
@@ -72,16 +107,26 @@ class EsmarkAPI:
                 headers=headers,
                 timeout=aiohttp.ClientTimeout(total=API_REQUEST_TIMEOUT),
             ) as resp:
-                if resp.status == 401:
-                    raise ValueError("Invalid username or password")
-                resp.raise_for_status()
                 data = await resp.json()
+
+                # Check for API error response
+                if resp.status == 401 or data.get("data", {}).get("error") == "Unauthorized":
+                    _LOGGER.debug("Login failed - Invalid credentials")
+                    raise ValueError("Invalid username or password")
+
+                resp.raise_for_status()
+
         except aiohttp.ClientError as err:
             _LOGGER.error("API login error: %s", err)
-            raise
+            raise ValueError(f"Network error connecting to Esmark: {err}") from err
 
         # Parse response
         response_data = data.get("data", {})
+
+        # Check for error in response
+        if response_data.get("error"):
+            raise ValueError(f"Esmark API error: {response_data.get('error')}")
+
         self._bearer_token = response_data.get("token")
         creditor_id = response_data.get("specifier")
         lodging_ids = response_data.get("details", {}).get("lodgings", [])
