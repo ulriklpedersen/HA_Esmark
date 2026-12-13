@@ -61,7 +61,6 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                 session_info = await self.api.login(
                     self.email,
                     self.password,
-                    self.config_entry.data.get("x_auth_token"),
                 )
                 self.creditor_id = session_info.creditor_id
                 lodging_ids = session_info.lodging_ids
@@ -75,7 +74,6 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                     session_info = await self.api.login(
                         self.email,
                         self.password,
-                        self.config_entry.data.get("x_auth_token"),
                     )
                     self.creditor_id = session_info.creditor_id
                     lodging_ids = session_info.lodging_ids
