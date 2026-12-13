@@ -32,22 +32,25 @@ class EsmarkAPI:
         self._session = session
         self._bearer_token: Optional[str] = None
         self._creditor_id: Optional[int] = None
-        self._x_auth_token: Optional[str] = None
+        self._auth_x_auth_token: Optional[str] = None  # For auth.svc.esmark.dk
+        self._login_owner_x_auth_token: Optional[str] = None  # For login-owner.svc.esmark.dk
 
-    async def _get_x_auth_token(self) -> str:
-        """Fetch X-AUTH-TOKEN from Esmark login page.
+    async def _get_x_auth_tokens(self) -> tuple[str, str]:
+        """Fetch both X-AUTH-TOKEN values from Esmark login page.
 
-        The token is embedded in the page's window.__NUXT__.config.auth.key
+        The tokens are embedded in window.__NUXT__.config:
+        - auth.key: for auth.svc.esmark.dk endpoints (login)
+        - loginOwner.publicKey: for login-owner.svc.esmark.dk endpoints
 
         Returns:
-            X-AUTH-TOKEN value
+            Tuple of (auth_token, login_owner_token)
 
         Raises:
-            ValueError: Unable to extract token from page
+            ValueError: Unable to extract tokens from page
             aiohttp.ClientError: Network error
         """
-        if self._x_auth_token:
-            return self._x_auth_token
+        if self._auth_x_auth_token and self._login_owner_x_auth_token:
+            return self._auth_x_auth_token, self._login_owner_x_auth_token
 
         try:
             async with self._session.get(
@@ -57,18 +60,37 @@ class EsmarkAPI:
                 resp.raise_for_status()
                 html = await resp.text()
 
-                # Extract auth.key from: auth:{host:"...",key:"..."}
-                match = re.search(r'auth:\{host:"[^"]+",key:"([^"]+)"\}', html)
-                if match:
-                    self._x_auth_token = match.group(1)
-                    _LOGGER.debug("Successfully extracted X-AUTH-TOKEN from login page")
-                    return self._x_auth_token
+                # Extract auth.key: auth:{host:"...",key:"..."}
+                auth_match = re.search(r'auth:\{host:"[^"]+",key:"([^"]+)"\}', html)
+                if not auth_match:
+                    raise ValueError("Could not find auth.key in login page configuration")
+                self._auth_x_auth_token = auth_match.group(1)
 
-                raise ValueError("Could not find X-AUTH-TOKEN in login page configuration")
+                # Extract loginOwner.publicKey: loginOwner:{host:"...",publicKey:"..."}
+                owner_match = re.search(r'loginOwner:\{host:"[^"]+",publicKey:"([^"]+)"\}', html)
+                if not owner_match:
+                    raise ValueError("Could not find loginOwner.publicKey in login page configuration")
+                self._login_owner_x_auth_token = owner_match.group(1)
+
+                _LOGGER.debug("Successfully extracted both X-AUTH-TOKEN values from login page")
+                return self._auth_x_auth_token, self._login_owner_x_auth_token
 
         except aiohttp.ClientError as err:
-            _LOGGER.error("Failed to fetch login page for X-AUTH-TOKEN: %s", err)
-            raise ValueError(f"Network error fetching X-AUTH-TOKEN: {err}") from err
+            _LOGGER.error("Failed to fetch login page for X-AUTH-TOKEN values: %s", err)
+            raise ValueError(f"Network error fetching X-AUTH-TOKEN values: {err}") from err
+
+    async def _get_x_auth_token(self) -> str:
+        """Fetch X-AUTH-TOKEN from Esmark login page (for auth.svc.esmark.dk).
+
+        Returns:
+            X-AUTH-TOKEN value for auth endpoint
+
+        Raises:
+            ValueError: Unable to extract token from page
+            aiohttp.ClientError: Network error
+        """
+        auth_token, _ = await self._get_x_auth_tokens()
+        return auth_token
 
     async def login(self, email: str, password: str) -> Session:
         """Login to Esmark and obtain authentication tokens.
@@ -86,12 +108,12 @@ class EsmarkAPI:
         """
         url = f"{AUTH_API_URL}/login/owner/"
         
-        # Fetch X-AUTH-TOKEN from login page
-        x_auth_token = await self._get_x_auth_token()
+        # Fetch both X-AUTH-TOKEN values from login page and cache them
+        self._auth_x_auth_token, self._login_owner_x_auth_token = await self._get_x_auth_tokens()
         
         headers = {
             "Content-Type": "application/json",
-            "X-AUTH-TOKEN": x_auth_token,
+            "X-AUTH-TOKEN": self._auth_x_auth_token,
         }
 
         payload = {
@@ -155,7 +177,7 @@ class EsmarkAPI:
             aiohttp.ClientError: Network or HTTP errors
         """
         url = f"{AUTH_API_URL}/whoami/"
-        headers = self._get_auth_headers()
+        headers = self._get_auth_headers(url)
 
         try:
             async with self._session.post(
@@ -183,7 +205,7 @@ class EsmarkAPI:
             aiohttp.ClientError: Network or HTTP errors
         """
         url = f"{LOGIN_OWNER_API_URL}/user/has-calendar/?lodging={lodging_id}"
-        headers = self._get_auth_headers()
+        headers = self._get_auth_headers(url)
 
         try:
             async with self._session.get(
@@ -211,7 +233,7 @@ class EsmarkAPI:
             aiohttp.ClientError: Network or HTTP errors
         """
         url = f"{LOGIN_OWNER_API_URL}/lodging/creditor-ownership-start/?lodging={lodging_id}"
-        headers = self._get_auth_headers()
+        headers = self._get_auth_headers(url)
 
         try:
             async with self._session.get(
@@ -249,7 +271,7 @@ class EsmarkAPI:
             raise ValueError("creditor_id not set, call login() first")
 
         url = f"{LOGIN_OWNER_API_URL}/creditor/rental-summary/?lodging={lodging_id}&year={year}&creditor={creditor_id}"
-        headers = self._get_auth_headers()
+        headers = self._get_auth_headers(url)
 
         try:
             async with self._session.get(

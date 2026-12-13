@@ -8,6 +8,12 @@ AUTH_API_URL = "https://auth.svc.esmark.dk"
 LOGIN_OWNER_API_URL = "https://login-owner.svc.esmark.dk"
 LOGIN_PAGE_URL = "https://ejerlogin.esmark.dk/login/"
 
+# X-AUTH-TOKEN keys extracted from login page configuration
+# These are static application keys (not user-specific) embedded in the frontend
+# Note: Different endpoints may require different keys from window.__NUXT__.config
+AUTH_X_AUTH_TOKEN_KEY = "auth.key"  # For auth.svc.esmark.dk endpoints (login)
+LOGIN_OWNER_X_AUTH_TOKEN_KEY = "loginOwner.publicKey"  # For login-owner.svc.esmark.dk endpoints
+
 # Default polling interval (30 minutes)
 DEFAULT_SCAN_INTERVAL = 30 * 60  # seconds
 
