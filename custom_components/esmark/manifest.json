@@ -1,0 +1,9 @@
+{
+  "domain": "esmark",
+  "name": "Esmark",
+  "codeowners": ["@ulriklpedersen"],
+  "config_flow": true,
+  "documentation": "https://github.com/ulriklpedersen/HA_Esmark",
+  "requirements": [],
+  "version": "0.1.0"
+}

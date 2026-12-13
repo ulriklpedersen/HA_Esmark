@@ -1,0 +1,34 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Forbind til Esmark",
+        "description": "Angiv dine Esmark ejerportal-loginoplysninger",
+        "data": {
+          "email": "E-mailadresse",
+          "password": "Adgangskode",
+          "x_auth_token": "X-AUTH-TOKEN (valgfrit)"
+        }
+      },
+      "reauth": {
+        "title": "Genautenttificering med Esmark",
+        "description": "Din Esmark-session er udløbet. Angiv venligst dine loginoplysninger igen.",
+        "data": {
+          "email": "E-mailadresse",
+          "password": "Adgangskode",
+          "x_auth_token": "X-AUTH-TOKEN (valgfrit)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kunne ikke forbinde til Esmark. Kontroller din forbindelse og forsøg igen.",
+      "invalid_auth": "Ugyldigt brugernavn eller adgangskode.",
+      "unknown": "Der opstod en uventet fejl."
+    },
+    "abort": {
+      "already_configured": "Esmark-konto er allerede konfigureret.",
+      "reauth_successful": "Autentificering var succesfuld.",
+      "reauth_failed": "Autentificering mislykkedes."
+    }
+  }
+}

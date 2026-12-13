@@ -1,0 +1,8 @@
+{
+  "name": "Esmark",
+  "homeassistant": {
+    "min_version": "2024.1.0"
+  },
+  "hacs": "integration",
+  "issues": "https://github.com/ulriklpedersen/HA_Esmark/issues"
+}

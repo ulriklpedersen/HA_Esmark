@@ -1,0 +1,34 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Esmark",
+        "description": "Enter your Esmark ejerportal credentials",
+        "data": {
+          "email": "Email address",
+          "password": "Password",
+          "x_auth_token": "X-AUTH-TOKEN (optional)"
+        }
+      },
+      "reauth": {
+        "title": "Reauthenticate with Esmark",
+        "description": "Your Esmark session has expired. Please enter your credentials again.",
+        "data": {
+          "email": "Email address",
+          "password": "Password",
+          "x_auth_token": "X-AUTH-TOKEN (optional)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Esmark. Please check your connection and try again.",
+      "invalid_auth": "Invalid username or password.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "Esmark account is already configured.",
+      "reauth_successful": "Authentication successful.",
+      "reauth_failed": "Authentication failed."
+    }
+  }
+}
