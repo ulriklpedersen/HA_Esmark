@@ -336,17 +336,29 @@ class EsmarkAPI:
             allotments=response_data.get("Allotments", []),
         )
 
-    def _get_auth_headers(self) -> Dict[str, str]:
-        """Get authorization headers for API requests."""
+    def _get_auth_headers(self, url: Optional[str] = None) -> Dict[str, str]:
+        """Get authorization headers for API requests.
+        
+        Args:
+            url: Optional URL to determine which X-AUTH-TOKEN to use
+        """
         headers = {"Content-Type": "application/json"}
 
         if self._bearer_token:
             headers["Authorization"] = f"Bearer {self._bearer_token}"
 
-        if self._x_auth_token:
-            headers["X-Auth-Token"] = self._x_auth_token
+        # Choose correct X-AUTH-TOKEN based on endpoint URL
+        if url and "login-owner.svc" in url:
+            # Use login_owner token for login-owner.svc.esmark.dk endpoints
+            if self._login_owner_x_auth_token:
+                headers["X-Auth-Token"] = self._login_owner_x_auth_token
+        else:
+            # Use auth token for auth.svc.esmark.dk endpoints (default)
+            if self._auth_x_auth_token:
+                headers["X-Auth-Token"] = self._auth_x_auth_token
 
         return headers
+
 
     @staticmethod
     def _parse_date(date_str: Optional[str]) -> Optional[datetime]:
