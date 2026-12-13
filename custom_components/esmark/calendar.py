@@ -75,6 +75,9 @@ class EsmarkCalendar(CalendarEntity):
         # Get reservations
         reservations = self.coordinator.get_current_reservations(self.lodging_id)
         for reservation in reservations:
+            # Skip if dates are None
+            if reservation.departure_date is None or reservation.arrival_date is None:
+                continue
             if reservation.departure_date > start_date and reservation.arrival_date < end_date:
                 events.append(
                     CalendarEvent(
@@ -88,6 +91,9 @@ class EsmarkCalendar(CalendarEntity):
         # Get blockings
         blockings = self.coordinator.get_current_blockings(self.lodging_id)
         for blocking in blockings:
+            # Skip if dates are None
+            if blocking.end_date is None or blocking.start_date is None:
+                continue
             if blocking.end_date > start_date and blocking.start_date < end_date:
                 events.append(
                     CalendarEvent(
@@ -104,20 +110,27 @@ class EsmarkCalendar(CalendarEntity):
     def event(self) -> CalendarEvent | None:
         """Return next upcoming event."""
         reservations = self.coordinator.get_current_reservations(self.lodging_id)
-        if not reservations:
-            blockings = self.coordinator.get_current_blockings(self.lodging_id)
-            if not blockings:
-                return None
-            blocking = blockings[0]
-            return CalendarEvent(
-                summary=EVENT_TYPE_OWNER_BLOCKING,
-                start=blocking.start_date,
-                end=blocking.end_date,
-            )
+        if reservations:
+            reservation = reservations[0]
+            # Defensive check for None dates
+            if reservation.arrival_date is not None and reservation.departure_date is not None:
+                return CalendarEvent(
+                    summary=EVENT_TYPE_BOOKING,
+                    start=reservation.arrival_date,
+                    end=reservation.departure_date,
+                    description=f"Reservation ID: {reservation.id}",
+                )
 
-        reservation = reservations[0]
-        return CalendarEvent(
-            summary=EVENT_TYPE_BOOKING,
-            start=reservation.arrival_date,
-            end=reservation.departure_date,
-        )
+        blockings = self.coordinator.get_current_blockings(self.lodging_id)
+        if blockings:
+            blocking = blockings[0]
+            # Defensive check for None dates
+            if blocking.start_date is not None and blocking.end_date is not None:
+                return CalendarEvent(
+                    summary=EVENT_TYPE_OWNER_BLOCKING,
+                    start=blocking.start_date,
+                    end=blocking.end_date,
+                    description=f"Owner blocking ID: {blocking.id}",
+                )
+
+        return None

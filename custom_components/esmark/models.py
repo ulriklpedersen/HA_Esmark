@@ -24,8 +24,8 @@ class Reservation:
 
     id: str
     property_id: int
-    arrival_date: date
-    departure_date: date
+    arrival_date: Optional[date]
+    departure_date: Optional[date]
     status: int
     reservation_type: Optional[str] = None
     has_live_bookings: bool = False
@@ -45,8 +45,8 @@ class Blocking:
 
     id: str
     property_id: int
-    start_date: date
-    end_date: date
+    start_date: Optional[date]
+    end_date: Optional[date]
     group_name: Optional[str] = None
 
     @property

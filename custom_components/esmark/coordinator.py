@@ -143,12 +143,25 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(f"Error communicating with Esmark API: {err}") from err
 
     def get_current_reservations(self, lodging_id: int) -> List[Reservation]:
-        """Get reservations for a property that are currently active or upcoming."""
+        """Get reservations for a property that are currently active or upcoming.
+        
+        Only includes confirmed reservations with valid dates where 
+        departure_date >= today.
+        """
         reservations = []
         today = datetime.now().date()
 
         for year_data in self.rental_summaries.get(lodging_id, {}).values():
             for reservation in year_data.reservations:
+                # Skip reservations with missing dates
+                if reservation.departure_date is None or reservation.arrival_date is None:
+                    _LOGGER.debug(
+                        "Skipping reservation %s with missing dates (arrival=%s, departure=%s)",
+                        reservation.id,
+                        reservation.arrival_date,
+                        reservation.departure_date,
+                    )
+                    continue
                 # Include confirmed reservations from today onwards
                 if reservation.is_confirmed and reservation.departure_date >= today:
                     reservations.append(reservation)
@@ -156,12 +169,25 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
         return sorted(reservations, key=lambda r: r.arrival_date)
 
     def get_current_blockings(self, lodging_id: int) -> List[Blocking]:
-        """Get active blockings for a property."""
+        """Get active blockings for a property.
+        
+        Only includes blockings with valid dates where end_date >= today
+        and is_owner_blocking is True.
+        """
         blockings = []
         today = datetime.now().date()
 
         for year_data in self.rental_summaries.get(lodging_id, {}).values():
             for blocking in year_data.blockings:
+                # Skip blockings with missing dates
+                if blocking.end_date is None or blocking.start_date is None:
+                    _LOGGER.debug(
+                        "Skipping blocking %s with missing dates (start=%s, end=%s)",
+                        blocking.id,
+                        blocking.start_date,
+                        blocking.end_date,
+                    )
+                    continue
                 # Include only active blockings (not historical)
                 if blocking.end_date >= today and blocking.is_owner_blocking:
                     blockings.append(blocking)
@@ -188,6 +214,9 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
         reservations = self.get_current_reservations(lodging_id)
 
         for reservation in reservations:
+            # Defensive check (should not be needed after filtering in get_current_reservations)
+            if reservation.arrival_date is None or reservation.departure_date is None:
+                continue
             if reservation.arrival_date <= today < reservation.departure_date:
                 return True
 
@@ -199,6 +228,9 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
         blockings = self.get_current_blockings(lodging_id)
 
         for blocking in blockings:
+            # Defensive check (should not be needed after filtering in get_current_blockings)
+            if blocking.start_date is None or blocking.end_date is None:
+                continue
             if blocking.start_date <= today < blocking.end_date:
                 return True
 
