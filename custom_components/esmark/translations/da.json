@@ -51,5 +51,18 @@
         "name": "Kalender"
       }
     }
+  },
+  "entity_component": {
+    "_": {
+      "booking": {
+        "name": "Booking"
+      },
+      "option": {
+        "name": "Mulighed"
+      },
+      "owner_blocking": {
+        "name": "Ejerspærring"
+      }
+    }
   }
 }

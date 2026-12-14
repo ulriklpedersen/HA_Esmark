@@ -89,10 +89,11 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                 # Determine event type based on reservation confirmation status
                 if reservation.is_confirmed:
                     event_type = EVENT_TYPE_BOOKING
-                    summary = f"🏠 {EVENT_TYPE_BOOKING}"
+                    # Emoji + translated event type
+                    summary = f"🏠 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
                 else:
                     event_type = EVENT_TYPE_OPTION
-                    summary = f"📌 {EVENT_TYPE_OPTION}"
+                    summary = f"📌 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
                 
                 events.append(
                     CalendarEvent(
@@ -111,7 +112,8 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                 continue
             if blocking.end_date > start_date and blocking.start_date < end_date:
                 event_type = EVENT_TYPE_OWNER_BLOCKING
-                summary = f"🚫 {EVENT_TYPE_OWNER_BLOCKING}"
+                # Emoji + translated event type
+                summary = f"🚫 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
                 
                 # Include note in description if present
                 desc = f"{event_type} ID: {blocking.id}"
@@ -149,11 +151,11 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                 earliest_start = reservation.arrival_date
                 # Determine event type based on confirmation status
                 if reservation.is_confirmed:
-                    summary = f"🏠 {EVENT_TYPE_BOOKING}"
                     event_type = EVENT_TYPE_BOOKING
+                    summary = f"🏠 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
                 else:
-                    summary = f"📌 {EVENT_TYPE_OPTION}"
                     event_type = EVENT_TYPE_OPTION
+                    summary = f"📌 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
                 
                 earliest_event = CalendarEvent(
                     summary=summary,
@@ -168,8 +170,8 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                 continue
             if earliest_start is None or blocking.start_date < earliest_start:
                 earliest_start = blocking.start_date
-                summary = f"🚫 {EVENT_TYPE_OWNER_BLOCKING}"
                 event_type = EVENT_TYPE_OWNER_BLOCKING
+                summary = f"🚫 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
                 
                 # Include note in description if present
                 desc = f"{event_type} ID: {blocking.id}"

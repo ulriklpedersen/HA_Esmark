@@ -51,6 +51,19 @@
         "name": "Calendar"
       }
     }
+  },
+  "entity_component": {
+    "_": {
+      "booking": {
+        "name": "Booking"
+      },
+      "option": {
+        "name": "Option"
+      },
+      "owner_blocking": {
+        "name": "Owner blocking"
+      }
+    }
   }
 }
 

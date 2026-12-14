@@ -31,7 +31,8 @@ RESERVATION_STATUS_OPTION = 2     # Option (not yet confirmed)
 # Blocking group names
 BLOCKING_GROUP_OWNER = "Ejerspærring"
 
-# Calendar event types
-EVENT_TYPE_BOOKING = "Booking"           # Confirmed guest booking
-EVENT_TYPE_OPTION = "Option"             # Non-confirmed guest booking (option)
-EVENT_TYPE_OWNER_BLOCKING = "Owner blocking"  # Owner's calendar block
+# Calendar event types - stored as keys, translated via entity_component._
+# Use the translation key, not the display name
+EVENT_TYPE_BOOKING = "booking"              # Confirmed guest booking
+EVENT_TYPE_OPTION = "option"                # Non-confirmed guest booking (option)
+EVENT_TYPE_OWNER_BLOCKING = "owner_blocking"  # Owner's calendar block
