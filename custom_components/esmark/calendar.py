@@ -72,6 +72,12 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
         """Get calendar events in a date range (rentals, private reservations, and blockings)."""
         events = []
 
+        # Ensure start_date and end_date are date objects (Home Assistant may pass datetime)
+        if hasattr(start_date, 'date'):
+            start_date = start_date.date()
+        if hasattr(end_date, 'date'):
+            end_date = end_date.date()
+
         # Get all reservations (both confirmed/rentals and private/personal)
         all_reservations = self.coordinator.get_all_reservations(self.lodging_id)
         for reservation in all_reservations:
