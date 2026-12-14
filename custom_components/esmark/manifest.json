@@ -7,5 +7,8 @@
   "requirements": [],
   "version": "0.1.0",
   "homeassistant": "2026.1",
-  "iot_class": "cloud_polling"
+  "iot_class": "cloud_polling",
+  "logo": "logo.svg",
+  "thumbnail": "thumbnail.svg"
 }
+
