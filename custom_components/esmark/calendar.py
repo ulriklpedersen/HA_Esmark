@@ -72,7 +72,7 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
             # Skip if dates are None
             if reservation.departure_date is None or reservation.arrival_date is None:
                 continue
-            if reservation.departure_date > start_date and reservation.arrival_date < end_date:
+            if (reservation.departure_date > start_date.date() and reservation.arrival_date < end_date.date()):
                 events.append(
                     CalendarEvent(
                         summary=f"{EVENT_TYPE_BOOKING}",
@@ -88,7 +88,7 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
             # Skip if dates are None
             if blocking.end_date is None or blocking.start_date is None:
                 continue
-            if blocking.end_date > start_date and blocking.start_date < end_date:
+            if blocking.end_date > start_date.date() and blocking.start_date < end_date.date():
                 events.append(
                     CalendarEvent(
                         summary=EVENT_TYPE_OWNER_BLOCKING,
