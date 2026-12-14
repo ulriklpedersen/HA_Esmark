@@ -245,11 +245,20 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
 
         return sorted(blockings, key=lambda b: b.start_date)
 
-    def get_next_arrival(self, lodging_id: int) -> Optional[datetime]:
-        """Get the next arrival date for a property."""
+    def get_next_arrival(self, lodging_id: int) -> Optional[date]:
+        """Get the next upcoming arrival date (not currently occupied).
+        
+        Returns the arrival date of the next guest that hasn't yet arrived.
+        Returns None if no future arrivals are scheduled.
+        """
+        today = date.today()
         reservations = self.get_current_reservations(lodging_id)
-        if reservations:
-            return reservations[0].arrival_date
+        
+        # Find the first reservation with an arrival date in the future
+        for reservation in reservations:
+            if reservation.arrival_date and reservation.arrival_date > today:
+                return reservation.arrival_date
+        
         return None
 
     def get_next_departure(self, lodging_id: int) -> Optional[datetime]:
