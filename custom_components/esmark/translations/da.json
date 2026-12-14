@@ -43,7 +43,7 @@
         "name": "Udlejet"
       },
       "blocked": {
-        "name": "Ejerblokeret"
+        "name": "Ejerspærring"
       }
     },
     "calendar": {
@@ -58,7 +58,7 @@
         "name": "Booking"
       },
       "option": {
-        "name": "Mulighed"
+        "name": "Forhåndsbooking"
       },
       "owner_blocking": {
         "name": "Ejerspærring"
