@@ -35,3 +35,5 @@ BLOCKING_GROUP_OWNER = "Ejerspærring"
 # Attributes for calendar events
 EVENT_TYPE_BOOKING = "Booking"
 EVENT_TYPE_OWNER_BLOCKING = "Owner blocking"
+EVENT_TYPE_PRIVATE_RESERVATION = "Private reservation"
+EVENT_TYPE_PRIVATE_BLOCKING = "Private blocking"

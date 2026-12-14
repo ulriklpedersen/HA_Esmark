@@ -205,6 +205,46 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
 
         return sorted(blockings, key=lambda b: b.start_date)
 
+    def get_all_reservations(self, lodging_id: int) -> List[Reservation]:
+        """Get all reservations (both confirmed/rentals and private/personal).
+        
+        Includes both confirmed rentals (is_confirmed=True) and private 
+        reservations (is_confirmed=False) with valid dates where departure_date >= today.
+        """
+        reservations = []
+        today = datetime.now().date()
+
+        for year_data in self.rental_summaries.get(lodging_id, {}).values():
+            for reservation in year_data.reservations:
+                # Skip reservations with missing dates
+                if reservation.departure_date is None or reservation.arrival_date is None:
+                    continue
+                # Include all reservations from today onwards
+                if reservation.departure_date >= today:
+                    reservations.append(reservation)
+
+        return sorted(reservations, key=lambda r: r.arrival_date)
+
+    def get_all_blockings(self, lodging_id: int) -> List[Blocking]:
+        """Get all blockings (both owner blockings and private blockings).
+        
+        Includes both owner blockings (is_owner_blocking=True) and private
+        blockings (is_owner_blocking=False) with valid dates where end_date >= today.
+        """
+        blockings = []
+        today = datetime.now().date()
+
+        for year_data in self.rental_summaries.get(lodging_id, {}).values():
+            for blocking in year_data.blockings:
+                # Skip blockings with missing dates
+                if blocking.end_date is None or blocking.start_date is None:
+                    continue
+                # Include all blockings from today onwards
+                if blocking.end_date >= today:
+                    blockings.append(blocking)
+
+        return sorted(blockings, key=lambda b: b.start_date)
+
     def get_next_arrival(self, lodging_id: int) -> Optional[datetime]:
         """Get the next arrival date for a property."""
         reservations = self.get_current_reservations(lodging_id)

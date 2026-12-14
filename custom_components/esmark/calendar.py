@@ -11,7 +11,13 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import EsmarkDataUpdateCoordinator
-from .const import DOMAIN, EVENT_TYPE_BOOKING, EVENT_TYPE_OWNER_BLOCKING
+from .const import (
+    DOMAIN,
+    EVENT_TYPE_BOOKING,
+    EVENT_TYPE_OWNER_BLOCKING,
+    EVENT_TYPE_PRIVATE_RESERVATION,
+    EVENT_TYPE_PRIVATE_BLOCKING,
+)
 from .models import Reservation, Blocking
 
 _LOGGER = logging.getLogger(__name__)
@@ -63,38 +69,54 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
         start_date: date,
         end_date: date,
     ) -> list[CalendarEvent]:
-        """Get calendar events in a date range."""
+        """Get calendar events in a date range (rentals, private reservations, and blockings)."""
         events = []
 
-        # Get reservations
-        reservations = self.coordinator.get_current_reservations(self.lodging_id)
-        for reservation in reservations:
+        # Get all reservations (both confirmed/rentals and private/personal)
+        all_reservations = self.coordinator.get_all_reservations(self.lodging_id)
+        for reservation in all_reservations:
             # Skip if dates are None
             if reservation.departure_date is None or reservation.arrival_date is None:
                 continue
-            if (reservation.departure_date > start_date.date() and reservation.arrival_date < end_date.date()):
+            if (reservation.departure_date > start_date and reservation.arrival_date < end_date):
+                # Determine event type based on reservation confirmation status
+                if reservation.is_confirmed:
+                    event_type = EVENT_TYPE_BOOKING
+                    summary = f"🏠 {EVENT_TYPE_BOOKING}"
+                else:
+                    event_type = EVENT_TYPE_PRIVATE_RESERVATION
+                    summary = f"🔒 {EVENT_TYPE_PRIVATE_RESERVATION}"
+                
                 events.append(
                     CalendarEvent(
-                        summary=f"{EVENT_TYPE_BOOKING}",
+                        summary=summary,
                         start=reservation.arrival_date,
                         end=reservation.departure_date,
-                        description=f"Reservation ID: {reservation.id}",
+                        description=f"{event_type} ID: {reservation.id}",
                     )
                 )
 
-        # Get blockings
-        blockings = self.coordinator.get_current_blockings(self.lodging_id)
-        for blocking in blockings:
+        # Get all blockings (both owner blockings and private blockings)
+        all_blockings = self.coordinator.get_all_blockings(self.lodging_id)
+        for blocking in all_blockings:
             # Skip if dates are None
             if blocking.end_date is None or blocking.start_date is None:
                 continue
-            if blocking.end_date > start_date.date() and blocking.start_date < end_date.date():
+            if blocking.end_date > start_date and blocking.start_date < end_date:
+                # Determine event type based on blocking type
+                if blocking.is_owner_blocking:
+                    event_type = EVENT_TYPE_OWNER_BLOCKING
+                    summary = f"🚫 {EVENT_TYPE_OWNER_BLOCKING}"
+                else:
+                    event_type = EVENT_TYPE_PRIVATE_BLOCKING
+                    summary = f"⛔ {EVENT_TYPE_PRIVATE_BLOCKING}"
+                
                 events.append(
                     CalendarEvent(
-                        summary=EVENT_TYPE_OWNER_BLOCKING,
+                        summary=summary,
                         start=blocking.start_date,
                         end=blocking.end_date,
-                        description=f"Owner blocking ID: {blocking.id}",
+                        description=f"{event_type} ID: {blocking.id}",
                     )
                 )
 
@@ -102,29 +124,56 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
 
     @property
     def event(self) -> CalendarEvent | None:
-        """Return next upcoming event."""
-        reservations = self.coordinator.get_current_reservations(self.lodging_id)
-        if reservations:
-            reservation = reservations[0]
-            # Defensive check for None dates
-            if reservation.arrival_date is not None and reservation.departure_date is not None:
-                return CalendarEvent(
-                    summary=EVENT_TYPE_BOOKING,
+        """Return next upcoming event (rental, private reservation, or blocking)."""
+        # Get all reservations (both confirmed and private)
+        all_reservations = self.coordinator.get_all_reservations(self.lodging_id)
+        # Get all blockings (both owner and private)
+        all_blockings = self.coordinator.get_all_blockings(self.lodging_id)
+        
+        # Find the earliest event among all types
+        earliest_event = None
+        earliest_start = None
+
+        # Check reservations
+        for reservation in all_reservations:
+            if reservation.arrival_date is None or reservation.departure_date is None:
+                continue
+            if earliest_start is None or reservation.arrival_date < earliest_start:
+                earliest_start = reservation.arrival_date
+                # Determine event type based on confirmation status
+                if reservation.is_confirmed:
+                    summary = f"🏠 {EVENT_TYPE_BOOKING}"
+                    event_type = EVENT_TYPE_BOOKING
+                else:
+                    summary = f"🔒 {EVENT_TYPE_PRIVATE_RESERVATION}"
+                    event_type = EVENT_TYPE_PRIVATE_RESERVATION
+                
+                earliest_event = CalendarEvent(
+                    summary=summary,
                     start=reservation.arrival_date,
                     end=reservation.departure_date,
-                    description=f"Reservation ID: {reservation.id}",
+                    description=f"{event_type} ID: {reservation.id}",
                 )
 
-        blockings = self.coordinator.get_current_blockings(self.lodging_id)
-        if blockings:
-            blocking = blockings[0]
-            # Defensive check for None dates
-            if blocking.start_date is not None and blocking.end_date is not None:
-                return CalendarEvent(
-                    summary=EVENT_TYPE_OWNER_BLOCKING,
+        # Check blockings
+        for blocking in all_blockings:
+            if blocking.start_date is None or blocking.end_date is None:
+                continue
+            if earliest_start is None or blocking.start_date < earliest_start:
+                earliest_start = blocking.start_date
+                # Determine event type based on blocking type
+                if blocking.is_owner_blocking:
+                    summary = f"🚫 {EVENT_TYPE_OWNER_BLOCKING}"
+                    event_type = EVENT_TYPE_OWNER_BLOCKING
+                else:
+                    summary = f"⛔ {EVENT_TYPE_PRIVATE_BLOCKING}"
+                    event_type = EVENT_TYPE_PRIVATE_BLOCKING
+                
+                earliest_event = CalendarEvent(
+                    summary=summary,
                     start=blocking.start_date,
                     end=blocking.end_date,
-                    description=f"Owner blocking ID: {blocking.id}",
+                    description=f"{event_type} ID: {blocking.id}",
                 )
 
-        return None
+        return earliest_event
