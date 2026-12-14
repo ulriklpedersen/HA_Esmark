@@ -59,7 +59,6 @@ class EsmarkBinarySensorBase(CoordinatorEntity, BinarySensorEntity):
 class EsmarkRentedBinarySensor(EsmarkBinarySensorBase):
     """Binary sensor indicating if property is currently rented."""
 
-    _attr_device_class = BinarySensorDeviceClass.OCCUPANCY
     _attr_translation_key = "rented"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
