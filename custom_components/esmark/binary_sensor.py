@@ -6,6 +6,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySen
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import EsmarkDataUpdateCoordinator
 from .const import DOMAIN
@@ -29,12 +30,12 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class EsmarkBinarySensorBase(BinarySensorEntity):
+class EsmarkBinarySensorBase(CoordinatorEntity, BinarySensorEntity):
     """Base class for Esmark binary sensors."""
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""
-        self.coordinator = coordinator
+        super().__init__(coordinator)
         self.lodging_id = lodging_id
 
     @property
@@ -51,13 +52,6 @@ class EsmarkBinarySensorBase(BinarySensorEntity):
     def should_poll(self) -> bool:
         """No polling needed; coordinator handles updates."""
         return False
-
-    async def async_added_to_hass(self) -> None:
-        """When entity is added to hass."""
-        await super().async_added_to_hass()
-        self.async_on_remove(
-            self.coordinator.async_add_listener(self.async_write_ha_state)
-        )
 
 
 class EsmarkRentedBinarySensor(EsmarkBinarySensorBase):

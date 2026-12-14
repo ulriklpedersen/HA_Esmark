@@ -58,12 +58,16 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
             # Login and get session info
             if not self.api._bearer_token:
                 _LOGGER.debug("Authenticating with Esmark...")
-                session_info = await self.api.login(
-                    self.email,
-                    self.password,
-                )
-                self.creditor_id = session_info.creditor_id
-                lodging_ids = session_info.lodging_ids
+                try:
+                    session_info = await self.api.login(
+                        self.email,
+                        self.password,
+                    )
+                    self.creditor_id = session_info.creditor_id
+                    lodging_ids = session_info.lodging_ids
+                except Exception as err:
+                    _LOGGER.error("Failed to authenticate with Esmark: %s", err)
+                    raise UpdateFailed(f"Authentication failed: {err}") from err
             else:
                 # Verify session is still valid
                 try:
@@ -71,12 +75,16 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                     lodging_ids = user_info.get("details", {}).get("lodgings", [])
                 except Exception as err:
                     _LOGGER.debug("Session validation failed, re-authenticating: %s", err)
-                    session_info = await self.api.login(
-                        self.email,
-                        self.password,
-                    )
-                    self.creditor_id = session_info.creditor_id
-                    lodging_ids = session_info.lodging_ids
+                    try:
+                        session_info = await self.api.login(
+                            self.email,
+                            self.password,
+                        )
+                        self.creditor_id = session_info.creditor_id
+                        lodging_ids = session_info.lodging_ids
+                    except Exception as reauth_err:
+                        _LOGGER.error("Re-authentication failed: %s", reauth_err)
+                        raise UpdateFailed(f"Re-authentication failed: {reauth_err}") from reauth_err
 
             # Create property objects
             for lodging_id in lodging_ids:
@@ -138,6 +146,9 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                 "creditor_id": self.creditor_id,
             }
 
+        except UpdateFailed:
+            # Re-raise UpdateFailed exceptions
+            raise
         except Exception as err:
             _LOGGER.error("Error updating Esmark data: %s", err)
             raise UpdateFailed(f"Error communicating with Esmark API: {err}") from err

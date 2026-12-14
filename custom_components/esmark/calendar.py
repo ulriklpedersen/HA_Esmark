@@ -8,6 +8,7 @@ from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import EsmarkDataUpdateCoordinator
 from .const import DOMAIN, EVENT_TYPE_BOOKING, EVENT_TYPE_OWNER_BLOCKING
@@ -31,12 +32,12 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class EsmarkCalendar(CalendarEntity):
+class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
     """Esmark calendar entity."""
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize calendar."""
-        self.coordinator = coordinator
+        super().__init__(coordinator)
         self.lodging_id = lodging_id
         self._attr_unique_id = f"esmark_calendar_{lodging_id}"
         self._attr_name = f"Esmark {lodging_id}"
@@ -55,13 +56,6 @@ class EsmarkCalendar(CalendarEntity):
     def should_poll(self) -> bool:
         """No polling needed; coordinator handles updates."""
         return False
-
-    async def async_added_to_hass(self) -> None:
-        """When entity is added to hass."""
-        await super().async_added_to_hass()
-        self.async_on_remove(
-            self.coordinator.async_add_listener(self.async_write_ha_state)
-        )
 
     async def async_get_events(
         self,
