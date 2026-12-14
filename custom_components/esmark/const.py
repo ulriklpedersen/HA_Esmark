@@ -25,15 +25,13 @@ CONF_EMAIL = "email"
 CONF_PASSWORD = "password"
 
 # Reservation status values
-# Note: These are observed from the API but may need refinement
-RESERVATION_STATUS_CONFIRMED = 4  # Observed with Invoice
-RESERVATION_STATUS_QUOTE = 3      # Observed with Quote type
+RESERVATION_STATUS_CONFIRMED = 4  # Confirmed booking (Invoice)
+RESERVATION_STATUS_OPTION = 2     # Option (not yet confirmed)
 
 # Blocking group names
 BLOCKING_GROUP_OWNER = "Ejerspærring"
 
-# Attributes for calendar events
-EVENT_TYPE_BOOKING = "Booking"
-EVENT_TYPE_OWNER_BLOCKING = "Owner blocking"
-EVENT_TYPE_PRIVATE_RESERVATION = "Private reservation"
-EVENT_TYPE_PRIVATE_BLOCKING = "Private blocking"
+# Calendar event types
+EVENT_TYPE_BOOKING = "Booking"           # Confirmed guest booking
+EVENT_TYPE_OPTION = "Option"             # Non-confirmed guest booking (option)
+EVENT_TYPE_OWNER_BLOCKING = "Owner blocking"  # Owner's calendar block

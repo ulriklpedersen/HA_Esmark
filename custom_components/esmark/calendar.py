@@ -14,9 +14,9 @@ from .coordinator import EsmarkDataUpdateCoordinator
 from .const import (
     DOMAIN,
     EVENT_TYPE_BOOKING,
+    EVENT_TYPE_OPTION,
     EVENT_TYPE_OWNER_BLOCKING,
-    EVENT_TYPE_PRIVATE_RESERVATION,
-    EVENT_TYPE_PRIVATE_BLOCKING,
+    RESERVATION_STATUS_CONFIRMED,
 )
 from .models import Reservation, Blocking
 
@@ -69,7 +69,7 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
         start_date: date,
         end_date: date,
     ) -> list[CalendarEvent]:
-        """Get calendar events in a date range (rentals, private reservations, and blockings)."""
+        """Get calendar events in a date range (bookings and owner blockings)."""
         events = []
 
         # Ensure start_date and end_date are date objects (Home Assistant may pass datetime)
@@ -78,7 +78,7 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
         if hasattr(end_date, 'date'):
             end_date = end_date.date()
 
-        # Get all reservations (both confirmed/rentals and private/personal)
+        # Get all guest bookings/reservations
         all_reservations = self.coordinator.get_all_reservations(self.lodging_id)
         for reservation in all_reservations:
             # Skip if dates are None
@@ -90,8 +90,8 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                     event_type = EVENT_TYPE_BOOKING
                     summary = f"🏠 {EVENT_TYPE_BOOKING}"
                 else:
-                    event_type = EVENT_TYPE_PRIVATE_RESERVATION
-                    summary = f"🔒 {EVENT_TYPE_PRIVATE_RESERVATION}"
+                    event_type = EVENT_TYPE_OPTION
+                    summary = f"📌 {EVENT_TYPE_OPTION}"
                 
                 events.append(
                     CalendarEvent(
@@ -102,20 +102,15 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                     )
                 )
 
-        # Get all blockings (both owner blockings and private blockings)
+        # Get owner blockings
         all_blockings = self.coordinator.get_all_blockings(self.lodging_id)
         for blocking in all_blockings:
             # Skip if dates are None
             if blocking.end_date is None or blocking.start_date is None:
                 continue
             if blocking.end_date > start_date and blocking.start_date < end_date:
-                # Determine event type based on blocking type
-                if blocking.is_owner_blocking:
-                    event_type = EVENT_TYPE_OWNER_BLOCKING
-                    summary = f"🚫 {EVENT_TYPE_OWNER_BLOCKING}"
-                else:
-                    event_type = EVENT_TYPE_PRIVATE_BLOCKING
-                    summary = f"⛔ {EVENT_TYPE_PRIVATE_BLOCKING}"
+                event_type = EVENT_TYPE_OWNER_BLOCKING
+                summary = f"🚫 {EVENT_TYPE_OWNER_BLOCKING}"
                 
                 # Include note in description if present
                 desc = f"{event_type} ID: {blocking.id}"
@@ -135,10 +130,10 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
 
     @property
     def event(self) -> CalendarEvent | None:
-        """Return next upcoming event (rental, private reservation, or blocking)."""
-        # Get all reservations (both confirmed and private)
+        """Return next upcoming event (booking or owner blocking)."""
+        # Get all guest bookings/reservations
         all_reservations = self.coordinator.get_all_reservations(self.lodging_id)
-        # Get all blockings (both owner and private)
+        # Get owner blockings
         all_blockings = self.coordinator.get_all_blockings(self.lodging_id)
         
         # Find the earliest event among all types
@@ -156,8 +151,8 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                     summary = f"🏠 {EVENT_TYPE_BOOKING}"
                     event_type = EVENT_TYPE_BOOKING
                 else:
-                    summary = f"🔒 {EVENT_TYPE_PRIVATE_RESERVATION}"
-                    event_type = EVENT_TYPE_PRIVATE_RESERVATION
+                    summary = f"📌 {EVENT_TYPE_OPTION}"
+                    event_type = EVENT_TYPE_OPTION
                 
                 earliest_event = CalendarEvent(
                     summary=summary,
@@ -172,19 +167,19 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                 continue
             if earliest_start is None or blocking.start_date < earliest_start:
                 earliest_start = blocking.start_date
-                # Determine event type based on blocking type
-                if blocking.is_owner_blocking:
-                    summary = f"🚫 {EVENT_TYPE_OWNER_BLOCKING}"
-                    event_type = EVENT_TYPE_OWNER_BLOCKING
-                else:
-                    summary = f"⛔ {EVENT_TYPE_PRIVATE_BLOCKING}"
-                    event_type = EVENT_TYPE_PRIVATE_BLOCKING
+                summary = f"🚫 {EVENT_TYPE_OWNER_BLOCKING}"
+                event_type = EVENT_TYPE_OWNER_BLOCKING
+                
+                # Include note in description if present
+                desc = f"{event_type} ID: {blocking.id}"
+                if blocking.note:
+                    desc += f" - {blocking.note}"
                 
                 earliest_event = CalendarEvent(
                     summary=summary,
                     start=blocking.start_date,
                     end=blocking.end_date,
-                    description=f"{event_type} ID: {blocking.id}",
+                    description=desc,
                 )
 
         return earliest_event

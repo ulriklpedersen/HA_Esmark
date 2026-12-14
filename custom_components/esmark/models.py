@@ -20,7 +20,7 @@ class Property:
 
 @dataclass
 class Reservation:
-    """Represents a rental reservation."""
+    """Represents a guest rental reservation/booking."""
 
     id: str
     property_id: int
@@ -35,17 +35,19 @@ class Reservation:
     def is_confirmed(self) -> bool:
         """Check if reservation is confirmed.
         
-        Status codes:
-        - 4: Confirmed rental (Invoice)
-        - 2: Option (not confirmed)
+        ReservationStatus codes:
+        - 4: Confirmed booking (Invoice paid)
+        - 2: Option (not yet confirmed)
         - Others: Unknown status
+        
+        Note: ALL items in Reservations are guest bookings, regardless of status.
         """
         return self.status == 4
 
 
 @dataclass
 class Blocking:
-    """Represents a property blocking (owner or private)."""
+    """Represents an owner blocking (ejerens spærring af perioden)."""
 
     id: str
     property_id: int
@@ -58,9 +60,8 @@ class Blocking:
     def is_owner_blocking(self) -> bool:
         """Check if this is an owner blocking.
         
-        BlockingGroup values:
-        - "Ejerspærring": Owner blocking
-        - Others: Private or other blocking types
+        Note: ALL items in Blockings are owner blockings (Ejerspærring).
+        The group_name should always be "Ejerspærring" for items in this list.
         """
         return self.group_name == "Ejerspærring"
 
