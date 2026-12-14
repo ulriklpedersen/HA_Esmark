@@ -60,12 +60,12 @@ class EsmarkNextArrivalSensor(EsmarkSensorBase):
 
     _attr_device_class = SensorDeviceClass.DATE
     _attr_unique_id_suffix = "next_arrival"
+    _attr_translation_key = "next_arrival"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""
         super().__init__(coordinator, lodging_id)
         self._attr_unique_id = f"esmark_{lodging_id}_next_arrival"
-        self._attr_name = f"Esmark {lodging_id} – Næste ankomst"
 
     @property
     def native_value(self) -> date | None:
@@ -78,12 +78,12 @@ class EsmarkNextDepartureSensor(EsmarkSensorBase):
 
     _attr_device_class = SensorDeviceClass.DATE
     _attr_unique_id_suffix = "next_departure"
+    _attr_translation_key = "next_departure"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""
         super().__init__(coordinator, lodging_id)
         self._attr_unique_id = f"esmark_{lodging_id}_next_departure"
-        self._attr_name = f"Esmark {lodging_id} – Næste afrejse"
 
     @property
     def native_value(self) -> date | None:

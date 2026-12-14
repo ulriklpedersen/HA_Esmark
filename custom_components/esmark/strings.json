@@ -28,6 +28,29 @@
       "reauth_successful": "Authentication successful.",
       "reauth_failed": "Authentication failed."
     }
+  },
+  "entity": {
+    "sensor": {
+      "next_arrival": {
+        "name": "Next arrival"
+      },
+      "next_departure": {
+        "name": "Next departure"
+      }
+    },
+    "binary_sensor": {
+      "rented": {
+        "name": "Rented"
+      },
+      "blocked": {
+        "name": "Blocked"
+      }
+    },
+    "calendar": {
+      "calendar": {
+        "name": "Calendar"
+      }
+    }
   }
 }
 

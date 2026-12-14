@@ -28,5 +28,28 @@
       "reauth_successful": "Autentificering var succesfuld.",
       "reauth_failed": "Autentificering mislykkedes."
     }
+  },
+  "entity": {
+    "sensor": {
+      "next_arrival": {
+        "name": "Næste ankomst"
+      },
+      "next_departure": {
+        "name": "Næste afrejse"
+      }
+    },
+    "binary_sensor": {
+      "rented": {
+        "name": "Udlejet"
+      },
+      "blocked": {
+        "name": "Ejerblokeret"
+      }
+    },
+    "calendar": {
+      "calendar": {
+        "name": "Kalender"
+      }
+    }
   }
 }

@@ -58,12 +58,12 @@ class EsmarkRentedBinarySensor(EsmarkBinarySensorBase):
     """Binary sensor indicating if property is currently rented."""
 
     _attr_device_class = BinarySensorDeviceClass.OCCUPANCY
+    _attr_translation_key = "rented"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""
         super().__init__(coordinator, lodging_id)
         self._attr_unique_id = f"esmark_{lodging_id}_rented"
-        self._attr_name = f"Esmark {lodging_id} – Udlejet"
 
     @property
     def is_on(self) -> bool | None:
@@ -75,12 +75,12 @@ class EsmarkBlockedBinarySensor(EsmarkBinarySensorBase):
     """Binary sensor indicating if property is currently owner-blocked."""
 
     _attr_device_class = BinarySensorDeviceClass.LOCK
+    _attr_translation_key = "blocked"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""
         super().__init__(coordinator, lodging_id)
         self._attr_unique_id = f"esmark_{lodging_id}_blocked"
-        self._attr_name = f"Esmark {lodging_id} – Ejerblokeret"
 
     @property
     def is_on(self) -> bool | None:

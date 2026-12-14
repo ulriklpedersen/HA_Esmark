@@ -41,12 +41,13 @@ async def async_setup_entry(
 class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
     """Esmark calendar entity."""
 
+    _attr_translation_key = "calendar"
+
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize calendar."""
         super().__init__(coordinator)
         self.lodging_id = lodging_id
         self._attr_unique_id = f"esmark_calendar_{lodging_id}"
-        self._attr_name = f"Esmark {lodging_id}"
 
     @property
     def device_info(self) -> dict:
