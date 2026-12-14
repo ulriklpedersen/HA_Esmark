@@ -1,7 +1,7 @@
 """Data update coordinator for Esmark integration."""
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, date, timedelta
 from typing import Dict, List, Optional
 
 from homeassistant.config_entries import ConfigEntry
