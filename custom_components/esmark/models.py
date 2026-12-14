@@ -33,25 +33,35 @@ class Reservation:
 
     @property
     def is_confirmed(self) -> bool:
-        """Check if reservation is confirmed."""
-        # Status 4 is observed with Invoice (confirmed bookings)
-        # Status 3 is observed with Quote (not confirmed)
+        """Check if reservation is confirmed.
+        
+        Status codes:
+        - 4: Confirmed rental (Invoice)
+        - 2: Option (not confirmed)
+        - Others: Unknown status
+        """
         return self.status == 4
 
 
 @dataclass
 class Blocking:
-    """Represents an owner blocking of the property."""
+    """Represents a property blocking (owner or private)."""
 
     id: str
     property_id: int
     start_date: Optional[date]
     end_date: Optional[date]
     group_name: Optional[str] = None
+    note: Optional[str] = None
 
     @property
     def is_owner_blocking(self) -> bool:
-        """Check if this is an owner blocking."""
+        """Check if this is an owner blocking.
+        
+        BlockingGroup values:
+        - "Ejerspærring": Owner blocking
+        - Others: Private or other blocking types
+        """
         return self.group_name == "Ejerspærring"
 
 

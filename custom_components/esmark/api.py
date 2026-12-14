@@ -297,7 +297,7 @@ class EsmarkAPI:
         for res_data in response_data.get("Reservations", []):
             try:
                 reservation = Reservation(
-                    id=str(res_data.get("Id", "")),
+                    id=str(res_data.get("ReservationId", "")),
                     property_id=lodging_id,
                     arrival_date=self._parse_date(res_data.get("ArrivalDate")),
                     departure_date=self._parse_date(res_data.get("DepartureDate")),
@@ -318,9 +318,10 @@ class EsmarkAPI:
                 blocking = Blocking(
                     id=str(blocking_data.get("Id", "")),
                     property_id=lodging_id,
-                    start_date=self._parse_date(blocking_data.get("From")),
-                    end_date=self._parse_date(blocking_data.get("To")),
-                    group_name=blocking_data.get("GroupName"),
+                    start_date=self._parse_date(blocking_data.get("BlockedFrom")),
+                    end_date=self._parse_date(blocking_data.get("BlockedTo")),
+                    group_name=blocking_data.get("BlockingGroup"),
+                    note=blocking_data.get("Note"),
                 )
                 blockings.append(blocking)
             except (ValueError, KeyError) as err:

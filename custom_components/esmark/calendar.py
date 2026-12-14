@@ -117,12 +117,17 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                     event_type = EVENT_TYPE_PRIVATE_BLOCKING
                     summary = f"⛔ {EVENT_TYPE_PRIVATE_BLOCKING}"
                 
+                # Include note in description if present
+                desc = f"{event_type} ID: {blocking.id}"
+                if blocking.note:
+                    desc += f" - {blocking.note}"
+                
                 events.append(
                     CalendarEvent(
                         summary=summary,
                         start=blocking.start_date,
                         end=blocking.end_date,
-                        description=f"{event_type} ID: {blocking.id}",
+                        description=desc,
                     )
                 )
 
