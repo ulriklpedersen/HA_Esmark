@@ -75,7 +75,6 @@ class EsmarkRentedBinarySensor(EsmarkBinarySensorBase):
 class EsmarkBlockedBinarySensor(EsmarkBinarySensorBase):
     """Binary sensor indicating if property is currently owner-blocked."""
 
-    _attr_device_class = BinarySensorDeviceClass.LOCK
     _attr_translation_key = "blocked"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
