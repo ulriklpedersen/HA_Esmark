@@ -63,6 +63,7 @@ class EsmarkNextArrivalSensor(EsmarkSensorBase):
     _attr_device_class = SensorDeviceClass.DATE
     _attr_unique_id_suffix = "next_arrival"
     _attr_translation_key = "next_arrival"
+    _attr_icon = "mdi:home-import-outline"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""
@@ -81,6 +82,7 @@ class EsmarkNextDepartureSensor(EsmarkSensorBase):
     _attr_device_class = SensorDeviceClass.DATE
     _attr_unique_id_suffix = "next_departure"
     _attr_translation_key = "next_departure"
+    _attr_icon = "mdi:home-export-outline"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""

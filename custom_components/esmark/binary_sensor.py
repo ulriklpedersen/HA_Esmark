@@ -60,6 +60,7 @@ class EsmarkRentedBinarySensor(EsmarkBinarySensorBase):
     """Binary sensor indicating if property is currently rented."""
 
     _attr_translation_key = "rented"
+    _attr_icon = "mdi:account-group"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""
@@ -76,6 +77,7 @@ class EsmarkBlockedBinarySensor(EsmarkBinarySensorBase):
     """Binary sensor indicating if property is currently owner-blocked."""
 
     _attr_translation_key = "blocked"
+    _attr_icon = "mdi:door-closed-cancel"
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""
