@@ -34,6 +34,8 @@ async def async_setup_entry(
 class EsmarkSensorBase(CoordinatorEntity, SensorEntity):
     """Base class for Esmark sensors."""
 
+    _attr_has_entity_name = True
+
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize sensor."""
         super().__init__(coordinator)

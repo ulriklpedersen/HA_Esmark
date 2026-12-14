@@ -42,6 +42,7 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
     """Esmark calendar entity."""
 
     _attr_translation_key = "calendar"
+    _attr_has_entity_name = True
 
     def __init__(self, coordinator: EsmarkDataUpdateCoordinator, lodging_id: int):
         """Initialize calendar."""
@@ -63,6 +64,26 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
     def should_poll(self) -> bool:
         """No polling needed; coordinator handles updates."""
         return False
+
+    def _translate_event_type(self, event_type: str) -> str:
+        """Return translated calendar event type."""
+        translations = {
+            "da": {
+                EVENT_TYPE_BOOKING: "Booking",
+                EVENT_TYPE_OPTION: "Forhåndsbooking",
+                EVENT_TYPE_OWNER_BLOCKING: "Ejerspærring",
+            },
+            "en": {
+                EVENT_TYPE_BOOKING: "Booking",
+                EVENT_TYPE_OPTION: "Option",
+                EVENT_TYPE_OWNER_BLOCKING: "Owner blocking",
+            },
+        }
+
+        language = self.hass.config.language.split("-")[0]
+        language_translations = translations.get(language, translations["en"])
+
+        return language_translations.get(event_type, event_type)
 
     async def async_get_events(
         self,
@@ -90,10 +111,10 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                 if reservation.is_confirmed:
                     event_type = EVENT_TYPE_BOOKING
                     # Emoji + translated event type
-                    summary = f"🏠 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
+                    summary = f"🏠 {self._translate_event_type(event_type).title()}"
                 else:
                     event_type = EVENT_TYPE_OPTION
-                    summary = f"📌 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
+                    summary = f"📌 {self._translate_event_type(event_type).title()}"
                 
                 events.append(
                     CalendarEvent(
@@ -113,7 +134,7 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
             if blocking.end_date > start_date and blocking.start_date < end_date:
                 event_type = EVENT_TYPE_OWNER_BLOCKING
                 # Emoji + translated event type
-                summary = f"🚫 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
+                summary = f"🚫 {self._translate_event_type(event_type).title()}"
                 
                 # Include note in description if present
                 desc = f"{event_type} ID: {blocking.id}"
@@ -152,10 +173,10 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
                 # Determine event type based on confirmation status
                 if reservation.is_confirmed:
                     event_type = EVENT_TYPE_BOOKING
-                    summary = f"🏠 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
+                    summary = f"🏠 {self._translate_event_type(event_type).title()}"
                 else:
                     event_type = EVENT_TYPE_OPTION
-                    summary = f"📌 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
+                    summary = f"📌 {self._translate_event_type(event_type).title()}"
                 
                 earliest_event = CalendarEvent(
                     summary=summary,
@@ -171,7 +192,7 @@ class EsmarkCalendar(CoordinatorEntity, CalendarEntity):
             if earliest_start is None or blocking.start_date < earliest_start:
                 earliest_start = blocking.start_date
                 event_type = EVENT_TYPE_OWNER_BLOCKING
-                summary = f"🚫 {self.hass.data[DOMAIN].get(f'event_type_{event_type}', event_type).title()}"
+                summary = f"🚫 {self._translate_event_type(event_type).title()}"
                 
                 # Include note in description if present
                 desc = f"{event_type} ID: {blocking.id}"
