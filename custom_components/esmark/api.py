@@ -3,7 +3,7 @@
 import logging
 import re
 from typing import Optional, Dict, Any
-from datetime import datetime
+from datetime import date
 
 import aiohttp
 
@@ -361,11 +361,11 @@ class EsmarkAPI:
 
 
     @staticmethod
-    def _parse_date(date_str: Optional[str]) -> Optional[datetime]:
+    def _parse_date(date_str: Optional[str]) -> Optional[date]:
         """Parse date string from API response.
 
         Args:
-            date_str: Date string (expected format: YYYY-MM-DD)
+            date_str: Date string (YYYY-MM-DD or ISO 8601 datetime format)
 
         Returns:
             Parsed date object or None if parsing fails
@@ -377,8 +377,9 @@ class EsmarkAPI:
             return None
 
         try:
-            # Try parsing ISO date format (YYYY-MM-DD)
-            return datetime.strptime(date_str, "%Y-%m-%d").date()
-        except ValueError:
+            # Supports both YYYY-MM-DD and ISO 8601 datetime strings
+            # Example: 2027-08-27T00:00:00.000
+            return date.fromisoformat(date_str[:10])
+        except (ValueError, TypeError):
             _LOGGER.warning("Could not parse date: %s", date_str)
             raise
