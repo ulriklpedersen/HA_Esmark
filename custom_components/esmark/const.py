@@ -23,7 +23,6 @@ API_REQUEST_TIMEOUT = 30
 # Config flow schema keys
 CONF_EMAIL = "email"
 CONF_PASSWORD = "password"
-CONF_LODGING_IDS = "lodging_ids"
 
 # Reservation status values
 RESERVATION_STATUS_CONFIRMED = 4  # Confirmed booking (Invoice)

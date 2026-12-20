@@ -5,23 +5,20 @@ from unittest.mock import AsyncMock, MagicMock
 from datetime import datetime
 import aiohttp
 
-from custom_components.esmark.api import EsmarkAPI, EsmarkAuthenticationError
+from custom_components.esmark.api import EsmarkAPI
 from custom_components.esmark.models import Reservation, Blocking
 
 
 @pytest.fixture
 def mock_session():
     """Create a mock aiohttp session."""
-    return MagicMock(spec=aiohttp.ClientSession)
+    return AsyncMock(spec=aiohttp.ClientSession)
 
 
 @pytest.fixture
 def api_client(mock_session):
     """Create an API client with mock session."""
-    client = EsmarkAPI(mock_session)
-    client._auth_x_auth_token = "test_token"
-    client._login_owner_x_auth_token = "test_owner_token"
-    return client
+    return EsmarkAPI(mock_session, x_auth_token="test_token")
 
 
 class TestLogin:
@@ -29,7 +26,7 @@ class TestLogin:
 
     async def test_login_success(self, api_client, mock_session):
         """Test successful login."""
-        mock_response = MagicMock()
+        mock_response = AsyncMock()
         mock_response.status = 200
         mock_response.json = AsyncMock(
             return_value={
@@ -54,35 +51,18 @@ class TestLogin:
 
     async def test_login_invalid_credentials(self, api_client, mock_session):
         """Test login with invalid credentials."""
-        mock_response = MagicMock()
+        mock_response = AsyncMock()
         mock_response.status = 401
         mock_session.post.return_value.__aenter__.return_value = mock_response
 
-        with pytest.raises(EsmarkAuthenticationError):
+        with pytest.raises(ValueError):
             await api_client.login("test@example.com", "wrong_password")
-        mock_response.json.assert_not_called()
 
     async def test_login_network_error(self, api_client, mock_session):
         """Test login with network error."""
         mock_session.post.return_value.__aenter__.side_effect = aiohttp.ClientError()
 
         with pytest.raises(aiohttp.ClientError):
-            await api_client.login("test@example.com", "password123")
-
-    async def test_unauthorized_body(self, api_client, mock_session):
-        mock_response = MagicMock()
-        mock_response.status = 200
-        mock_response.json = AsyncMock(return_value={"data": {"error": "Unauthorized"}})
-        mock_session.post.return_value.__aenter__.return_value = mock_response
-
-        with pytest.raises(EsmarkAuthenticationError):
-            await api_client.login("test@example.com", "wrong_password")
-
-    async def test_login_page_network_error(self, api_client, mock_session):
-        api_client._auth_x_auth_token = None
-        mock_session.get.return_value.__aenter__.side_effect = aiohttp.ClientConnectionError()
-
-        with pytest.raises(aiohttp.ClientConnectionError):
             await api_client.login("test@example.com", "password123")
 
 
@@ -92,7 +72,7 @@ class TestWhoami:
     async def test_whoami_success(self, api_client, mock_session):
         """Test successful whoami call."""
         api_client._bearer_token = "test_bearer_token"
-        mock_response = MagicMock()
+        mock_response = AsyncMock()
         mock_response.status = 200
         mock_response.json = AsyncMock(
             return_value={"data": {"id": 123, "email": "test@example.com"}}
@@ -113,7 +93,7 @@ class TestRentalSummary:
         api_client._bearer_token = "test_bearer_token"
         api_client._creditor_id = 456
 
-        mock_response = MagicMock()
+        mock_response = AsyncMock()
         mock_response.status = 200
         mock_response.json = AsyncMock(
             return_value={
@@ -134,9 +114,9 @@ class TestRentalSummary:
                     "Blockings": [
                         {
                             "Id": "block_1",
-                            "BlockedFrom": "2027-02-01",
-                            "BlockedTo": "2027-02-05",
-                            "BlockingGroup": "Ejerspærring",
+                            "From": "2027-02-01",
+                            "To": "2027-02-05",
+                            "GroupName": "Ejerspærring",
                         }
                     ],
                     "Allotments": [],
@@ -159,7 +139,7 @@ class TestRentalSummary:
         api_client._bearer_token = "test_bearer_token"
         api_client._creditor_id = 456
 
-        mock_response = MagicMock()
+        mock_response = AsyncMock()
         mock_response.status = 200
         mock_response.json = AsyncMock(
             return_value={

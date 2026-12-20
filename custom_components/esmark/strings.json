@@ -9,9 +9,9 @@
           "password": "Password"
         }
       },
-      "reauth_confirm": {
+      "reauth": {
         "title": "Reauthenticate with Esmark",
-        "description": "Your Esmark credentials were rejected. Enter the credentials for the same account and properties.",
+        "description": "Your Esmark session has expired. Please enter your credentials again.",
         "data": {
           "email": "Email address",
           "password": "Password"
@@ -21,9 +21,6 @@
     "error": {
       "cannot_connect": "Failed to connect to Esmark. Please check your connection and try again.",
       "invalid_auth": "Invalid username or password.",
-      "wrong_account": "These credentials belong to a different Esmark account.",
-      "properties_changed": "The account's properties differ from those previously configured. See the integration documentation.",
-      "properties_unknown": "The previous properties cannot be verified. See the integration documentation.",
       "unknown": "An unexpected error occurred."
     },
     "abort": {

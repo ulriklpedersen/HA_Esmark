@@ -20,10 +20,6 @@ from .models import Session, Reservation, Blocking, RentalSummary
 _LOGGER = logging.getLogger(__name__)
 
 
-class EsmarkAuthenticationError(Exception):
-    """The supplied Esmark credentials were rejected."""
-
-
 class EsmarkAPI:
     """API client for Esmark ejerportal."""
 
@@ -81,7 +77,7 @@ class EsmarkAPI:
 
         except aiohttp.ClientError as err:
             _LOGGER.error("Failed to fetch login page for X-AUTH-TOKEN values: %s", err)
-            raise
+            raise ValueError(f"Network error fetching X-AUTH-TOKEN values: {err}") from err
 
     async def _get_x_auth_token(self) -> str:
         """Fetch X-AUTH-TOKEN from Esmark login page (for auth.svc.esmark.dk).
@@ -108,8 +104,7 @@ class EsmarkAPI:
 
         Raises:
             aiohttp.ClientError: Network or HTTP errors
-            EsmarkAuthenticationError: Invalid credentials
-            ValueError: Invalid response format
+            ValueError: Invalid response format or credentials
         """
         url = f"{AUTH_API_URL}/login/owner/"
         
@@ -134,20 +129,18 @@ class EsmarkAPI:
                 headers=headers,
                 timeout=aiohttp.ClientTimeout(total=API_REQUEST_TIMEOUT),
             ) as resp:
-                if resp.status == 401:
-                    raise EsmarkAuthenticationError("Invalid username or password")
                 data = await resp.json()
 
                 # Check for API error response
-                if data.get("data", {}).get("error") == "Unauthorized":
+                if resp.status == 401 or data.get("data", {}).get("error") == "Unauthorized":
                     _LOGGER.debug("Login failed - Invalid credentials")
-                    raise EsmarkAuthenticationError("Invalid username or password")
+                    raise ValueError("Invalid username or password")
 
                 resp.raise_for_status()
 
         except aiohttp.ClientError as err:
             _LOGGER.error("API login error: %s", err)
-            raise
+            raise ValueError(f"Network error connecting to Esmark: {err}") from err
 
         # Parse response
         response_data = data.get("data", {})

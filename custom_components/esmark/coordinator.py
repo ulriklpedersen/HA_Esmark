@@ -4,14 +4,12 @@ import logging
 from datetime import datetime, date, timedelta
 from typing import Dict, List, Optional
 
-import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import EsmarkAPI, EsmarkAuthenticationError
-from .const import CONF_LODGING_IDS, DEFAULT_SCAN_INTERVAL
+from .api import EsmarkAPI
+from .const import DEFAULT_SCAN_INTERVAL
 from .models import Property, RentalSummary, Reservation, Blocking
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,7 +39,6 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
             hass,
             _LOGGER,
             name="Esmark",
-            config_entry=config_entry,
             update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL),
         )
 
@@ -68,8 +65,6 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                     )
                     self.creditor_id = session_info.creditor_id
                     lodging_ids = session_info.lodging_ids
-                except EsmarkAuthenticationError as err:
-                    raise ConfigEntryAuthFailed("Esmark credentials were rejected") from err
                 except Exception as err:
                     _LOGGER.error("Failed to authenticate with Esmark: %s", err)
                     raise UpdateFailed(f"Authentication failed: {err}") from err
@@ -77,10 +72,8 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                 # Verify session is still valid
                 try:
                     user_info = await self.api.whoami()
-                    lodging_ids = user_info["details"]["lodgings"]
-                except aiohttp.ClientResponseError as err:
-                    if err.status != 401:
-                        raise
+                    lodging_ids = user_info.get("details", {}).get("lodgings", [])
+                except Exception as err:
                     _LOGGER.debug("Session validation failed, re-authenticating: %s", err)
                     try:
                         session_info = await self.api.login(
@@ -89,21 +82,9 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                         )
                         self.creditor_id = session_info.creditor_id
                         lodging_ids = session_info.lodging_ids
-                    except EsmarkAuthenticationError as reauth_err:
-                        raise ConfigEntryAuthFailed(
-                            "Esmark credentials were rejected"
-                        ) from reauth_err
                     except Exception as reauth_err:
                         _LOGGER.error("Re-authentication failed: %s", reauth_err)
                         raise UpdateFailed(f"Re-authentication failed: {reauth_err}") from reauth_err
-
-            if not isinstance(lodging_ids, list):
-                raise UpdateFailed("Invalid property list returned by Esmark")
-            if set(lodging_ids) != set(self.config_entry.data.get(CONF_LODGING_IDS, [])):
-                self.hass.config_entries.async_update_entry(
-                    self.config_entry,
-                    data={**self.config_entry.data, CONF_LODGING_IDS: lodging_ids},
-                )
 
             # Create property objects
             for lodging_id in lodging_ids:
@@ -165,7 +146,7 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                 "creditor_id": self.creditor_id,
             }
 
-        except (ConfigEntryAuthFailed, UpdateFailed):
+        except UpdateFailed:
             # Re-raise UpdateFailed exceptions
             raise
         except Exception as err:

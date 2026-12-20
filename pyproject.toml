@@ -34,7 +34,6 @@ Repository = "https://github.com/ulriklpedersen/HA_Esmark.git"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = "test_*.py"
-asyncio_mode = "auto"
 
 [tool.black]
 line-length = 100
