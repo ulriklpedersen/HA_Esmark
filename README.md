@@ -109,6 +109,8 @@ automation:
 - The integration updates data every 30 minutes (configurable via developer settings)
 - Reservation status filtering is based on observed API patterns; some edge cases may require refinement
 - Personal guest information is not exposed for privacy reasons
+- Reauthentication requires the same Esmark account and property IDs as the last successful update. If credentials and the property portfolio change at the same time, reauthentication cannot verify the original portfolio. The integration must be removed and added again; this may affect existing entities, automations, and historical data. Back up your Home Assistant configuration first.
+- For an older installation without saved property IDs, reauthentication uses existing Esmark devices to verify the portfolio. If those devices are missing or no longer reflect the original portfolio, the integration must be removed and added again.
 
 ## Troubleshooting
 
@@ -127,7 +129,8 @@ automation:
 
 ### Session expires
 - The integration will automatically reauthenticate when the session expires
-- If manual reauthentication is needed, reconfigure the integration
+- If the saved credentials are rejected, Home Assistant prompts you to enter updated credentials under Settings → Devices & Services. The account and property IDs must match the existing integration.
+- A changed password may not be detected until the current Esmark session expires.
 
 ## Development
 
@@ -151,8 +154,8 @@ custom_components/esmark/
 ```
 
 ### Running Tests
+Install the `pytest-homeassistant-custom-component` package in a compatible Python environment, then run from the project root:
 ```bash
-cd custom_components/esmark
 python -m pytest tests/
 ```
 

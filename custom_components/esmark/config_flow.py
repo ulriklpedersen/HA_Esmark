@@ -9,10 +9,11 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers import device_registry as dr
 from homeassistant.exceptions import HomeAssistantError
 
-from .api import EsmarkAPI
-from .const import DOMAIN
+from .api import EsmarkAPI, EsmarkAuthenticationError
+from .const import CONF_LODGING_IDS, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,21 +39,66 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(step_id="user", data_schema=data_schema)
 
-    async def async_step_reauth(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
-        """Handle reauthentication."""
-        config_entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+    async def async_step_reauth(self, entry_data: Dict[str, Any]) -> FlowResult:
+        """Start reauthentication for an existing entry."""
+        return await self.async_step_reauth_confirm()
 
+    async def async_step_reauth_confirm(
+        self, user_input: Optional[Dict[str, Any]] = None
+    ) -> FlowResult:
+        """Validate new credentials and update the existing entry."""
+        config_entry = self._get_reauth_entry()
+        errors = {}
         if user_input is not None:
-            return await self._async_validate_and_update(config_entry, user_input)
+            try:
+                session_info = await self._async_validate_credentials(self.hass, user_input)
+            except CannotConnect:
+                errors["base"] = "cannot_connect"
+            except InvalidAuth:
+                errors["base"] = "invalid_auth"
+            else:
+                expected_ids = config_entry.data.get(CONF_LODGING_IDS)
+                if expected_ids is None:
+                    registry = dr.async_get(self.hass)
+                    expected_ids = [
+                        identifier.removeprefix("esmark_")
+                        for device in dr.async_entries_for_config_entry(registry, config_entry.entry_id)
+                        for domain, identifier in device.identifiers
+                        if domain == DOMAIN and identifier.startswith("esmark_")
+                    ]
+                if config_entry.unique_id != f"esmark_{session_info['creditor_id']}":
+                    errors["base"] = "wrong_account"
+                elif not expected_ids:
+                    errors["base"] = "properties_unknown"
+                elif {str(value) for value in expected_ids} != {
+                    str(value) for value in session_info["lodging_ids"]
+                }:
+                    errors["base"] = "properties_changed"
+                else:
+                    return self.async_update_reload_and_abort(
+                        config_entry,
+                        data_updates={
+                            CONF_EMAIL: user_input[CONF_EMAIL],
+                            CONF_PASSWORD: user_input[CONF_PASSWORD],
+                            CONF_LODGING_IDS: session_info["lodging_ids"],
+                        },
+                    )
 
-        data_schema = vol.Schema(
-            {
-                vol.Required(CONF_EMAIL, default=config_entry.data.get(CONF_EMAIL, "")): str,
-                vol.Required(CONF_PASSWORD): str,
-            }
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_EMAIL,
+                        default=(user_input or {}).get(
+                            CONF_EMAIL, config_entry.data.get(CONF_EMAIL, "")
+                        ),
+                    ): str,
+                    vol.Required(CONF_PASSWORD): str,
+                }
+            ),
+            errors=errors,
         )
-
-        return self.async_show_form(step_id="reauth", data_schema=data_schema)
 
     async def _async_validate_and_create(self, user_input: Dict[str, Any]) -> FlowResult:
         """Validate credentials and create config entry."""
@@ -68,7 +114,6 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     {
                         vol.Required(CONF_EMAIL): str,
                         vol.Required(CONF_PASSWORD): str,
-                        vol.Required(CONF_X_AUTH_TOKEN): str,
                     }
                 ),
                 errors={"base": "cannot_connect"},
@@ -82,7 +127,6 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     {
                         vol.Required(CONF_EMAIL): str,
                         vol.Required(CONF_PASSWORD): str,
-                        vol.Required(CONF_X_AUTH_TOKEN): str,
                     }
                 ),
                 errors={"base": "invalid_auth"},
@@ -97,29 +141,9 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data={
                 CONF_EMAIL: user_input[CONF_EMAIL],
                 CONF_PASSWORD: user_input[CONF_PASSWORD],
+                CONF_LODGING_IDS: session_info["lodging_ids"],
             },
         )
-
-    async def _async_validate_and_update(
-        self, config_entry: config_entries.ConfigEntry, user_input: Dict[str, Any]
-    ) -> FlowResult:
-        """Validate credentials and update config entry."""
-        try:
-            await self._async_validate_credentials(self.hass, user_input)
-        except (CannotConnect, InvalidAuth) as err:
-            _LOGGER.error("Validation failed during reauth: %s", err)
-            return self.async_abort(reason="reauth_failed")
-
-        self.hass.config_entries.async_update_entry(
-            config_entry,
-            data={
-                CONF_EMAIL: user_input[CONF_EMAIL],
-                CONF_PASSWORD: user_input[CONF_PASSWORD],
-            },
-        )
-
-        await self.hass.config_entries.async_reload(config_entry.entry_id)
-        return self.async_abort(reason="reauth_successful")
 
     @staticmethod
     async def _async_validate_credentials(
@@ -146,7 +170,7 @@ class EsmarkConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 user_input[CONF_EMAIL],
                 user_input[CONF_PASSWORD],
             )
-        except ValueError as err:
+        except EsmarkAuthenticationError as err:
             raise InvalidAuth(str(err)) from err
         except Exception as err:
             raise CannotConnect(str(err)) from err

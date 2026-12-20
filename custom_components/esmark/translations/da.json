@@ -9,9 +9,9 @@
           "password": "Adgangskode"
         }
       },
-      "reauth": {
-        "title": "Genautenttificering med Esmark",
-        "description": "Din Esmark-session er udløbet. Angiv venligst dine loginoplysninger igen.",
+      "reauth_confirm": {
+        "title": "Genautentificering med Esmark",
+        "description": "Dine Esmark-loginoplysninger blev afvist. Angiv oplysningerne til samme konto og ejendomme.",
         "data": {
           "email": "E-mailadresse",
           "password": "Adgangskode"
@@ -21,6 +21,9 @@
     "error": {
       "cannot_connect": "Kunne ikke forbinde til Esmark. Kontroller din forbindelse og forsøg igen.",
       "invalid_auth": "Ugyldigt brugernavn eller adgangskode.",
+      "wrong_account": "Loginoplysningerne tilhører en anden Esmark-konto.",
+      "properties_changed": "Kontoens ejendomme er forskellige fra de tidligere konfigurerede. Se integrationens dokumentation.",
+      "properties_unknown": "De tidligere ejendomme kan ikke kontrolleres. Se integrationens dokumentation.",
       "unknown": "Der opstod en uventet fejl."
     },
     "abort": {
