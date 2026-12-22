@@ -97,8 +97,21 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                         _LOGGER.error("Re-authentication failed: %s", reauth_err)
                         raise UpdateFailed(f"Re-authentication failed: {reauth_err}") from reauth_err
 
+            # Validate and normalize lodging_ids
+            if isinstance(lodging_ids, dict):
+                # If API returns dict, extract keys
+                lodging_ids = list(lodging_ids.keys())
+                _LOGGER.debug("Converted lodging_ids dict to list: %s", lodging_ids)
+            
             if not isinstance(lodging_ids, list):
                 raise UpdateFailed("Invalid property list returned by Esmark")
+            
+            # Ensure all lodging IDs are integers
+            try:
+                lodging_ids = [int(lid) if isinstance(lid, str) else lid for lid in lodging_ids]
+            except (ValueError, TypeError) as err:
+                raise UpdateFailed(f"Invalid lodging ID format: {err}") from err
+            
             if set(lodging_ids) != set(self.config_entry.data.get(CONF_LODGING_IDS, [])):
                 self.hass.config_entries.async_update_entry(
                     self.config_entry,
@@ -115,6 +128,19 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
             for lodging_id in lodging_ids:
                 try:
                     years_dict = await self.api.has_calendar(lodging_id)
+                    
+                    # Validate that years_dict is a dict
+                    if not isinstance(years_dict, dict):
+                        _LOGGER.warning(
+                            "Invalid years_dict type for lodging %s: expected dict, got %s",
+                            lodging_id,
+                            type(years_dict).__name__,
+                        )
+                        # Fallback: use current and next year
+                        current_year = datetime.now().year
+                        self.available_years[lodging_id] = [current_year, current_year + 1]
+                        continue
+                    
                     # Filter to years that have calendar data
                     available = [int(year) for year, has_cal in years_dict.items() if has_cal]
                     self.available_years[lodging_id] = sorted(available)
@@ -133,7 +159,27 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
             self.rental_summaries = {}
             for lodging_id in lodging_ids:
                 self.rental_summaries[lodging_id] = {}
-                for year in self.available_years.get(lodging_id, []):
+                years_to_fetch = self.available_years.get(lodging_id, [])
+                
+                # Validate years_to_fetch is a list
+                if not isinstance(years_to_fetch, list):
+                    _LOGGER.error(
+                        "Invalid years list for lodging %s: expected list, got %s. Using fallback.",
+                        lodging_id,
+                        type(years_to_fetch).__name__,
+                    )
+                    current_year = datetime.now().year
+                    years_to_fetch = [current_year, current_year + 1]
+                
+                for year in years_to_fetch:
+                    # Validate year is an integer
+                    if not isinstance(year, int):
+                        try:
+                            year = int(year)
+                        except (ValueError, TypeError):
+                            _LOGGER.warning("Skipping invalid year for lodging %s: %s", lodging_id, year)
+                            continue
+                    
                     try:
                         summary = await self.api.rental_summary(lodging_id, year)
                         self.rental_summaries[lodging_id][year] = summary
