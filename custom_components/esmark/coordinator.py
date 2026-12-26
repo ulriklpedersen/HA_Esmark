@@ -2,7 +2,7 @@
 
 import logging
 from datetime import datetime, date, timedelta
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
@@ -77,7 +77,7 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
                 # Verify session is still valid
                 try:
                     user_info = await self.api.whoami()
-                    lodging_ids = user_info["details"]["lodgings"]
+                    lodging_ids = self._extract_lodgings(user_info)
                 except aiohttp.ClientResponseError as err:
                     if err.status != 401:
                         raise
@@ -217,6 +217,19 @@ class EsmarkDataUpdateCoordinator(DataUpdateCoordinator):
         except Exception as err:
             _LOGGER.error("Error updating Esmark data: %s", err)
             raise UpdateFailed(f"Error communicating with Esmark API: {err}") from err
+
+    def _extract_lodgings(self, user_info: Any) -> Any:
+        """Extract lodging IDs from a whoami payload of varying shape."""
+        if isinstance(user_info, list):
+            user_info = next((i for i in user_info if isinstance(i, dict)), {})
+        details = user_info.get("details") if isinstance(user_info, dict) else None
+        if isinstance(details, list):
+            details = next((d for d in details if isinstance(d, dict)), {})
+        lodgings = details.get("lodgings") if isinstance(details, dict) else None
+        if lodgings is None:
+            _LOGGER.debug("Unexpected whoami payload (%s); using stored lodging IDs", type(user_info).__name__)
+            return list(self.config_entry.data.get(CONF_LODGING_IDS, []))
+        return lodgings
 
     def get_current_reservations(self, lodging_id: int) -> List[Reservation]:
         """Get reservations for a property that are currently active or upcoming.
